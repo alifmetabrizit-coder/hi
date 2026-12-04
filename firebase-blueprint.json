@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player's cloud save profile and high scores.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Public gamer tag",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "avatar": {
+          "type": "string",
+          "description": "Selected emoji avatar",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total earned XP"
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Current daily reward streak"
+        },
+        "lastClaim": {
+          "type": "integer",
+          "description": "Epoch milliseconds of last daily reward claim (0 if never)"
+        },
+        "gamesPlayed": {
+          "type": "integer",
+          "description": "Total number of games played"
+        },
+        "best": {
+          "type": "object",
+          "description": "Map of game ID to personal best integer score"
+        },
+        "joined": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when account was created",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "avatar",
+        "xp",
+        "streak",
+        "lastClaim",
+        "gamesPlayed",
+        "best",
+        "joined",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public leaderboard projection with no PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "username",
+        "avatar",
+        "xp",
+        "gamesPlayed",
+        "isPublic",
+        "updatedAt"
+      ]
+    },
+    "DuelRoom": {
+      "title": "DuelRoom",
+      "description": "Real-time 2-player online Bike Duel room.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^[A-Z0-9]{4}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "racing", "done"]
+        },
+        "words": {
+          "type": "array",
+          "description": "Shuffled list of typing duel words"
+        },
+        "p1Uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "p1Name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "p1Score": {
+          "type": "integer"
+        },
+        "p2Uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "p2Name": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "p2Score": {
+          "type": "integer"
+        },
+        "winner": {
+          "type": "string",
+          "enum": ["", "p1", "p2"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "status",
+        "words",
+        "p1Uid",
+        "p1Name",
+        "p1Score",
+        "p2Uid",
+        "p2Name",
+        "p2Score",
+        "winner",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private cloud save profiles owned by individual authenticated users."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard entries ranked by XP."
+    },
+    "/duels/{duelCode}": {
+      "schema": { "$ref": "#/entities/DuelRoom" },
+      "description": "Online 2-player Bike Duel rooms keyed by 4-character friend code."
+    }
+  }
+}

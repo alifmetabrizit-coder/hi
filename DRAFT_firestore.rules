@@ -1,0 +1,301 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDuelCode(code) {
+      return code is string && code.size() == 4 && code.matches('^[A-Z0-9]{4}$');
+    }
+
+    function isValidBestMap(best) {
+      return best is map
+        && best.keys().size() <= 12
+        && best.keys().hasOnly([
+          'click', 'reaction', 'memory', 'guess', 'whack',
+          'snake', 'race', 'blaster', 'aim', 'runner', 'maze', 'duel'
+        ])
+        && (!('click' in best) || (best.click is int && best.click >= 0))
+        && (!('reaction' in best) || (best.reaction is int && best.reaction >= 0))
+        && (!('memory' in best) || (best.memory is int && best.memory >= 0))
+        && (!('guess' in best) || (best.guess is int && best.guess >= 0))
+        && (!('whack' in best) || (best.whack is int && best.whack >= 0))
+        && (!('snake' in best) || (best.snake is int && best.snake >= 0))
+        && (!('race' in best) || (best.race is int && best.race >= 0))
+        && (!('blaster' in best) || (best.blaster is int && best.blaster >= 0))
+        && (!('aim' in best) || (best.aim is int && best.aim >= 0))
+        && (!('runner' in best) || (best.runner is int && best.runner >= 0))
+        && (!('maze' in best) || (best.maze is int && best.maze >= 0))
+        && (!('duel' in best) || (best.duel is int && best.duel >= 0));
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'username', 'avatar', 'xp', 'streak', 'lastClaim',
+          'gamesPlayed', 'best', 'joined', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'avatar', 'xp', 'streak', 'lastClaim',
+          'gamesPlayed', 'best', 'joined', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 16
+        && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 16
+        && data.xp is int
+        && data.xp >= 0
+        && data.xp <= 100000000
+        && data.streak is int
+        && data.streak >= 0
+        && data.streak <= 10000
+        && data.lastClaim is int
+        && data.lastClaim >= 0
+        && data.gamesPlayed is int
+        && data.gamesPlayed >= 0
+        && data.gamesPlayed <= 10000000
+        && isValidBestMap(data.best)
+        && data.joined is string
+        && data.joined.size() >= 10
+        && data.joined.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'username', 'avatar', 'xp', 'gamesPlayed', 'isPublic', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'avatar', 'xp', 'gamesPlayed', 'isPublic', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.username is string
+        && data.username.size() >= 3
+        && data.username.size() <= 16
+        && data.username.matches('^[a-zA-Z0-9_]+$')
+        && data.avatar is string
+        && data.avatar.size() >= 1
+        && data.avatar.size() <= 16
+        && data.xp is int
+        && data.xp >= 0
+        && data.xp <= 100000000
+        && data.gamesPlayed is int
+        && data.gamesPlayed >= 0
+        && data.gamesPlayed <= 10000000
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDuelRoom(data, duelCode) {
+      return data.keys().hasAll([
+          'code', 'status', 'words', 'p1Uid', 'p1Name', 'p1Score',
+          'p2Uid', 'p2Name', 'p2Score', 'winner', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'status', 'words', 'p1Uid', 'p1Name', 'p1Score',
+          'p2Uid', 'p2Name', 'p2Score', 'winner', 'createdAt', 'updatedAt'
+        ])
+        && data.code is string
+        && data.code == duelCode
+        && data.status in ['waiting', 'racing', 'done']
+        && data.words is list
+        && data.words.size() >= 1
+        && data.words.size() <= 30
+        && data.words[0] is string
+        && data.words[0].size() >= 1
+        && data.words[0].size() <= 32
+        && data.p1Uid is string
+        && isValidId(data.p1Uid)
+        && data.p1Name is string
+        && data.p1Name.size() >= 1
+        && data.p1Name.size() <= 16
+        && data.p1Score is int
+        && data.p1Score >= 0
+        && data.p1Score <= 100
+        && data.p2Uid is string
+        && data.p2Uid.size() <= 128
+        && data.p2Name is string
+        && data.p2Name.size() <= 16
+        && data.p2Score is int
+        && data.p2Score >= 0
+        && data.p2Score <= 100
+        && data.winner in ['', 'p1', 'p2']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Cloud Save Profiles
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().joined == existing().joined
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'avatar', 'xp', 'streak', 'lastClaim', 'gamesPlayed', 'best', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Public Non-PII Leaderboard Entries
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'username', 'avatar', 'xp', 'gamesPlayed', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Real-time 2-Player Online Bike Duel Rooms
+    match /duels/{duelCode} {
+      allow get: if isValidDuelCode(duelCode)
+        && isVerifiedUser()
+        && (
+          resource == null
+          || existing().status == 'waiting'
+          || existing().p1Uid == request.auth.uid
+          || existing().p2Uid == request.auth.uid
+        );
+
+      allow create: if isValidDuelCode(duelCode)
+        && isVerifiedUser()
+        && isValidDuelRoom(incoming(), duelCode)
+        && incoming().p1Uid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().p1Score == 0
+        && incoming().p2Uid == ''
+        && incoming().p2Name == ''
+        && incoming().p2Score == 0
+        && incoming().winner == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidDuelCode(duelCode)
+        && isVerifiedUser()
+        && isValidDuelRoom(incoming(), duelCode)
+        && existing().status != 'done'
+        && incoming().code == existing().code
+        && incoming().words == existing().words
+        && incoming().p1Uid == existing().p1Uid
+        && incoming().p1Name == existing().p1Name
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Player 2 joins waiting room
+          (
+            existing().status == 'waiting'
+            && existing().p2Uid == ''
+            && incoming().p2Uid == request.auth.uid
+            && isValidId(incoming().p2Uid)
+            && incoming().p2Name.size() >= 1
+            && incoming().status == 'racing'
+            && incoming().p2Score == 0
+            && incoming().winner == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'p2Uid', 'p2Name', 'p2Score', 'status', 'updatedAt'
+            ])
+          )
+          // Action 2: Player 1 updates progress during race
+          || (
+            existing().status == 'racing'
+            && existing().p1Uid == request.auth.uid
+            && incoming().status == 'racing'
+            && incoming().winner == ''
+            && incoming().p1Score >= existing().p1Score
+            && incoming().diff(existing()).affectedKeys().hasOnly(['p1Score', 'updatedAt'])
+          )
+          // Action 3: Player 1 finishes and claims win
+          || (
+            existing().status == 'racing'
+            && existing().p1Uid == request.auth.uid
+            && incoming().status == 'done'
+            && incoming().winner == 'p1'
+            && incoming().p1Score >= existing().p1Score
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'p1Score', 'status', 'winner', 'updatedAt'
+            ])
+          )
+          // Action 4: Player 2 updates progress during race
+          || (
+            existing().status == 'racing'
+            && existing().p2Uid == request.auth.uid
+            && incoming().status == 'racing'
+            && incoming().winner == ''
+            && incoming().p2Score >= existing().p2Score
+            && incoming().diff(existing()).affectedKeys().hasOnly(['p2Score', 'updatedAt'])
+          )
+          // Action 5: Player 2 finishes and claims win
+          || (
+            existing().status == 'racing'
+            && existing().p2Uid == request.auth.uid
+            && incoming().status == 'done'
+            && incoming().winner == 'p2'
+            && incoming().p2Score >= existing().p2Score
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'p2Score', 'status', 'winner', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidDuelCode(duelCode)
+        && isVerifiedUser()
+        && existing().p1Uid == request.auth.uid
+        && existing().status == 'waiting';
+    }
+  }
+}
