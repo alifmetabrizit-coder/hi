@@ -23,6 +23,16 @@ Windows PC theke Android phone er screen dekha, mouse diye tap/klik, keyboard di
 
 `1-Install-PhoneControl.bat` file e double-click koro. Eta nije scrcpy download kore install korbe (internet lagbe, ~40 MB).
 
+## Step 2.5 — Aram er upay: Graphical App (recommended)
+
+Script er bodole ekta chhoto **window app** use korte paro — button chaplei connect hobe:
+
+- `3-PhoneControl-App.bat` double-click koro (prothom bar ek compile kore nije `PhoneControl.exe` banabe, kono extra install lagbe na)
+- Window e 4 ta button: **Connect USB**, **WiFi First Time**, **WiFi Reconnect**, **Pair Wireless (Android 11+)**
+- Niche ekta log box — ki hocche sob dekhabe. Ar scrcpy crash korle nije nije audio/video fallback try korbe
+
+Note: App ta chalate age Step 2 er install ekbar korte hobe (scrcpy file gulo lagbe).
+
 ## Step 3 — Connect koro
 
 `2-Start-PhoneControl.bat` double-click koro. Menu dekhabe:
