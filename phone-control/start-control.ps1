@@ -39,6 +39,16 @@ function Launch($serial) {
     Write-Host "Starting scrcpy... (phone screen opens in a PC window)" -ForegroundColor Green
     Write-Host "Shortcuts: Ctrl+H=home  Ctrl+B=back  Ctrl+C=copy(phone->PC)  Ctrl+V=paste(PC->phone)  Ctrl+F=fullscreen  Ctrl+O=screen off" -ForegroundColor Yellow
     if ($serial) { & $scrcpy -s $serial --stay-awake } else { & $scrcpy --stay-awake }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host ""
+        Write-Host "scrcpy stopped. Retrying without audio (no default audio device on this PC)..." -ForegroundColor Yellow
+        if ($serial) { & $scrcpy -s $serial --stay-awake --no-audio } else { & $scrcpy --stay-awake --no-audio }
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host ""
+            Write-Host "Still failing. Retrying with software video decoding..." -ForegroundColor Yellow
+            if ($serial) { & $scrcpy -s $serial --stay-awake --no-audio --video-codec=h264 } else { & $scrcpy --stay-awake --no-audio --video-codec=h264 }
+        }
+    }
 }
 
 Write-Host ""
